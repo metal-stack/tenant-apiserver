@@ -12,7 +12,7 @@ require (
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/lib/pq v1.12.3
 	github.com/lopezator/migrator v0.3.1
-	github.com/metal-stack/tenant-api v0.2.2-0.20261010074219-4cc44b8c5f82
+	github.com/metal-stack/tenant-api v0.3.1-0.20261201072041-be441c117336
 	github.com/metal-stack/v v1.0.3
 	github.com/prometheus/client_golang v1.25.0
 	github.com/stretchr/testify v1.12.1

@@ -105,8 +105,8 @@ github.com/mattn/go-sqlite3 v1.14.22 h1:2gZY6PC6kBnID23Tichd1K+Z0oS6nE/XwU+Vz/5o
 github.com/mattn/go-sqlite3 v1.14.22/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxUwlHK0RXw+Y=
 github.com/mdelapenya/tlscert v0.2.0 h1:7H81W6Z/4weDvZBNOfQte5GpIMo0lGYEeWbkGp5LJHI=
 github.com/mdelapenya/tlscert v0.2.0/go.mod h1:O4njj3ELLnJjGdkN7M/vIVCpZ+Cf0L6muqOG4tLSl8o=
-github.com/metal-stack/tenant-api v0.2.2-0.20261010074219-4cc44b8c5f82 h1:Z5AZ2y9SXN2H2EFCQGzbJ3ReHZK5/7/y6ukqPZYCUxs=
-github.com/metal-stack/tenant-api v0.2.2-0.20261010074219-4cc44b8c5f82/go.mod h1:RbMXrRsy5SD2x5qF86PBfLJLMAe4nqetlC2IDG0rgCc=
+github.com/metal-stack/tenant-api v0.3.1-0.20261201072041-be441c117336 h1:uN97IKuYvZ9xwLsPloBG61HxdVgbN4ES9i8lufpAF10=
+github.com/metal-stack/tenant-api v0.3.1-0.20261201072041-be441c117336/go.mod h1:VaHSnnk7Fo1wcQXXymCICfv1V52rHlguEQ9TnJjgOds=
 github.com/metal-stack/v v1.0.3 h1:Sh2oBlnxrCUD+mVpzfC8HiqL045YWkxs0gpTvkjppqs=
 github.com/metal-stack/v v1.0.3/go.mod h1:YTahEu7/ishwpYKnp/VaW/7nf8+PInogkfGwLcGPdXg=
 github.com/moby/docker-image-spec v1.3.1 h1:jMKff3w6PgbfSa69GfNg+zN/XLhfXJGnEx3Nl2EsFP0=
