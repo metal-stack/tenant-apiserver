@@ -20,7 +20,7 @@ type tenantService struct {
 	tenantStore       api.Storage[*v1.Tenant]
 	tenantConfigStore api.Storage[*v1.TenantConfig]
 	tenantMemberStore api.Storage[*v1.TenantMember]
-	db                *sqlx.DB
+	stmts             *postgres.StatementCache
 }
 
 var (
@@ -32,7 +32,7 @@ var (
 
 func NewTenantService(db *sqlx.DB, l *slog.Logger, tds TenantDataStore, tcds TenantConfigDataStore, tmds TenantMemberDataStore) *tenantService {
 	return &tenantService{
-		db:                db,
+		stmts:             postgres.NewStatementCache(db),
 		tenantStore:       NewStorageStatusWrapper(tds),
 		tenantConfigStore: NewStorageStatusWrapper(tcds),
 		tenantMemberStore: NewStorageStatusWrapper(tmds),
@@ -263,7 +263,7 @@ func (s *tenantService) FindParticipatingProjects(ctx context.Context, req *v1.T
 		}
 	)
 
-	err := postgres.RunQuery(ctx, s.log, s.db, queryDirectProjectParticipations, input, resultFn)
+	err := postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryDirectProjectParticipations, input, resultFn)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +274,7 @@ func (s *tenantService) FindParticipatingProjects(ctx context.Context, req *v1.T
 	}
 
 	if includeInherited {
-		err := postgres.RunQuery(ctx, s.log, s.db, queryInheritedProjectParticipations, input, resultFn)
+		err := postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryInheritedProjectParticipations, input, resultFn)
 		if err != nil {
 			return nil, err
 		}
@@ -354,7 +354,7 @@ func (s *tenantService) FindParticipatingTenants(ctx context.Context, req *v1.Te
 		}
 	)
 
-	err := postgres.RunQuery(ctx, s.log, s.db, queryDirectTenantParticipations, input, resultFn)
+	err := postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryDirectTenantParticipations, input, resultFn)
 	if err != nil {
 		return nil, err
 	}
@@ -365,7 +365,7 @@ func (s *tenantService) FindParticipatingTenants(ctx context.Context, req *v1.Te
 	}
 
 	if includeInherited {
-		err = postgres.RunQuery(ctx, s.log, s.db, queryInheritedTenantParticipations, input, resultFn)
+		err = postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryInheritedTenantParticipations, input, resultFn)
 		if err != nil {
 			return nil, err
 		}
@@ -442,7 +442,7 @@ func (s *tenantService) ListTenantMembers(ctx context.Context, req *v1.TenantSer
 		}
 	)
 
-	err := postgres.RunQuery(ctx, s.log, s.db, queryDirectTenantMembers, input, resultFn)
+	err := postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryDirectTenantMembers, input, resultFn)
 	if err != nil {
 		return nil, err
 	}
@@ -453,7 +453,7 @@ func (s *tenantService) ListTenantMembers(ctx context.Context, req *v1.TenantSer
 	}
 
 	if includeInherited {
-		err = postgres.RunQuery(ctx, s.log, s.db, queryInheritedTenantMembers, input, resultFn)
+		err = postgres.RunPreparedQuery(ctx, s.log, s.stmts, queryInheritedTenantMembers, input, resultFn)
 		if err != nil {
 			return nil, err
 		}
