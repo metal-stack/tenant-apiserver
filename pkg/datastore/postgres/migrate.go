@@ -112,6 +112,24 @@ func MigrateDB(log *slog.Logger, db *sqlx.DB, healthServer *health.Server) error
 					return nil
 				},
 			},
+			&migrator.Migration{
+				Name: "Participation lookup indexes",
+				Func: func(tx *sql.Tx) error {
+					// the expressions must match the ones used in the participation queries of the tenant service,
+					// otherwise the planner cannot use these indexes
+					for _, stmt := range []string{
+						`CREATE INDEX IF NOT EXISTS projectmembers_tenant_namespace_idx ON projectmembers ((projectmember ->> 'tenant_id'), (COALESCE(projectmember ->> 'namespace', '')))`,
+						`CREATE INDEX IF NOT EXISTS tenantmembers_member_namespace_idx ON tenantmembers ((tenantmember ->> 'member_id'), (COALESCE(tenantmember ->> 'namespace', '')))`,
+						`CREATE INDEX IF NOT EXISTS projects_tenant_idx ON projects ((project ->> 'tenant_id'))`,
+					} {
+						if _, err := tx.Exec(stmt); err != nil {
+							return err
+						}
+					}
+
+					return nil
+				},
+			},
 		),
 		migrator.WithLogger(migrator.LoggerFunc(func(msg string, args ...any) {
 			log.Info(fmt.Sprintf(msg, args...))

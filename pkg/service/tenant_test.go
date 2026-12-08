@@ -61,7 +61,7 @@ func TestFindTenant(t *testing.T) {
 		}
 
 		service = &tenantService{
-			db:          db,
+			stmts:       postgres.NewStatementCache(db),
 			tenantStore: tenantStore,
 			log:         log,
 		}
@@ -267,8 +267,8 @@ func Test_tenantService_FindParticipatingProjects(t *testing.T) {
 	}()
 
 	s := &tenantService{
-		db:  db,
-		log: log,
+		stmts: postgres.NewStatementCache(db),
+		log:   log,
 	}
 
 	var (
@@ -561,8 +561,8 @@ func Test_tenantService_FindParticipatingTenants(t *testing.T) {
 	}()
 
 	s := &tenantService{
-		db:  db,
-		log: log,
+		stmts: postgres.NewStatementCache(db),
+		log:   log,
 	}
 
 	var (
@@ -834,8 +834,8 @@ func Test_tenantService_ListTenantMembers(t *testing.T) {
 	}()
 
 	s := &tenantService{
-		db:  db,
-		log: log,
+		stmts: postgres.NewStatementCache(db),
+		log:   log,
 	}
 
 	var (
