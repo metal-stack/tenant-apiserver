@@ -143,14 +143,19 @@ func (s *server) Run() error {
 		apiv1connect.VersionServiceName,
 	}
 
+	// health and reflection are served without the logging and otel interceptors,
+	// otherwise every health probe would be logged and counted as an api call.
+	infraSrv := connect.NewServer()
 	checker := grpchealth.NewStaticChecker(allServiceNames...)
-	grpchealth.Register(srv, checker)
+	grpchealth.Register(infraSrv, checker)
 	// enable remote service listing by enabling reflection
-	grpcreflect.Register(srv, grpcreflect.WithNamer(grpcreflect.NamerFunc(func() []string {
+	grpcreflect.Register(infraSrv, grpcreflect.WithNamer(grpcreflect.NamerFunc(func() []string {
 		return allServiceNames
 	})))
+
 	mux := http.NewServeMux()
-	connecthttp.Mount(mux, srv, connecthttp.WithReadMaxBytes(0))
+	connecthttp.Mount(mux, srv)
+	connecthttp.Mount(mux, infraSrv)
 
 	server := http.Server{
 		Addr:              s.c.HttpServerEndpoint,

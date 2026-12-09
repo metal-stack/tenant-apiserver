@@ -19,7 +19,7 @@ func Convert(err error) *connect.Error {
 		// the error and adds things like "internal: ..."
 		// so we replace the wrapped error message with the direct message
 		cleaned := strings.Replace(err.Error(), connectErr.Error(), connectErr.Message(), 1)
-		return connect.NewError(connectErr.Code(), cleaned)
+		return connect.NewError(connectErr.Code(), cleaned).WithCause(err)
 	}
 
 	return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -52,27 +52,41 @@ func IsFailedPrecondition(err error) bool {
 
 // NotFound creates a new notfound error with a given error message.
 func NotFound(format string, args ...any) error {
-	return connect.NewError(connect.CodeNotFound, fmt.Errorf(format, args...).Error())
+	return newError(connect.CodeNotFound, format, args...)
 }
 
 // Conflict creates a new conflict error with a given error message.
 func Conflict(format string, args ...any) error {
-	return connect.NewError(connect.CodeAlreadyExists, fmt.Errorf(format, args...).Error())
+	return newError(connect.CodeAlreadyExists, format, args...)
 }
 
 // Internal creates a new Internal error with a given error message and the original error.
 func Internal(format string, args ...any) error {
-	return connect.NewError(connect.CodeInternal, fmt.Errorf(format, args...).Error())
+	return newError(connect.CodeInternal, format, args...)
 }
 
 // InvalidArgument creates a new InvalidArgument error with a given error message and the original error.
 func InvalidArgument(format string, args ...any) error {
-	return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf(format, args...).Error())
+	return newError(connect.CodeInvalidArgument, format, args...)
 }
 
 // FailedPrecondition creates a new FailedPrecondition error with a given error message and the original error.
 func FailedPrecondition(format string, args ...any) error {
-	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(format, args...).Error())
+	return newError(connect.CodeFailedPrecondition, format, args...)
+}
+
+// newError creates a connect.Error with the formatted message. Errors wrapped
+// with %w are attached as cause, so errors.Is and errors.As still reach them.
+func newError(code connect.Code, format string, args ...any) *connect.Error {
+	err := fmt.Errorf(format, args...)
+	connectErr := connect.NewError(code, err.Error())
+
+	switch err.(type) {
+	case interface{ Unwrap() error }, interface{ Unwrap() []error }:
+		return connectErr.WithCause(err)
+	default:
+		return connectErr
+	}
 }
 
 // ConnectErrorComparer compares errors by the code and message of the wrapped
@@ -93,7 +107,7 @@ func ConnectErrorComparer() cmp.Option {
 			xconnect, xok := errors.AsType[*connect.Error](xerr)
 			yconnect, yok := errors.AsType[*connect.Error](yerr)
 			if !xok || !yok {
-				return errors.Is(xerr, yerr)
+				return errors.Is(xerr, yerr) || errors.Is(yerr, xerr)
 			}
 
 			return xconnect.Code() == yconnect.Code() && xconnect.Message() == yconnect.Message()
