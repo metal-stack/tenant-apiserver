@@ -32,8 +32,10 @@ type config struct {
 	HttpServerEndpoint     string
 	MetricsEndpoint        string
 	Log                    *slog.Logger
+	ProjectConfigDataStore api.Storage[*apiv1.ProjectConfig]
 	ProjectDataStore       api.Storage[*apiv1.Project]
 	ProjectMemberDataStore api.Storage[*apiv1.ProjectMember]
+	TenantConfigDataStore  api.Storage[*apiv1.TenantConfig]
 	TenantDataStore        api.Storage[*apiv1.Tenant]
 	TenantMemberDataStore  api.Storage[*apiv1.TenantMember]
 	DB                     *sqlx.DB
@@ -41,8 +43,10 @@ type config struct {
 type server struct {
 	c config
 
+	projectConfigDataStore api.Storage[*apiv1.ProjectConfig]
 	projectDataStore       api.Storage[*apiv1.Project]
 	projectMemberDataStore api.Storage[*apiv1.ProjectMember]
+	tenantConfigDataStore  api.Storage[*apiv1.TenantConfig]
 	tenantDataStore        api.Storage[*apiv1.Tenant]
 	tenantMemberDataStore  api.Storage[*apiv1.TenantMember]
 }
@@ -50,8 +54,10 @@ type server struct {
 func newServer(c config) *server {
 	return &server{
 		c:                      c,
+		projectConfigDataStore: c.ProjectConfigDataStore,
 		projectDataStore:       c.ProjectDataStore,
 		projectMemberDataStore: c.ProjectMemberDataStore,
+		tenantConfigDataStore:  c.TenantConfigDataStore,
 		tenantDataStore:        c.TenantDataStore,
 		tenantMemberDataStore:  c.TenantMemberDataStore,
 	}
@@ -107,26 +113,31 @@ func (s *server) Run() error {
 
 	loggingInterceptor := newLoggingInterceptor(s.c.Log)
 
-	projectService := service.NewProjectService(s.c.Log, s.c.ProjectDataStore, s.c.ProjectMemberDataStore, s.c.TenantDataStore)
+	projectConfigService := service.NewProjectConfigService(s.c.Log, s.c.ProjectConfigDataStore, s.c.ProjectDataStore)
+	projectService := service.NewProjectService(s.c.Log, s.c.ProjectDataStore, s.c.ProjectConfigDataStore, s.c.ProjectMemberDataStore, s.c.TenantDataStore)
 	projectMemberService := service.NewProjectMemberService(s.c.Log, s.c.ProjectDataStore, s.c.ProjectMemberDataStore, s.c.TenantDataStore)
+	tenantConfigService := service.NewTenantConfigService(s.c.Log, s.c.TenantConfigDataStore, s.c.TenantDataStore)
 	// FIXME db should not be required here
-	tenantService := service.NewTenantService(s.c.DB, s.c.Log, s.c.TenantDataStore, s.c.TenantMemberDataStore)
+	tenantService := service.NewTenantService(s.c.DB, s.c.Log, s.c.TenantDataStore, s.c.TenantConfigDataStore, s.c.TenantMemberDataStore)
 	tenantMemberService := service.NewTenantMemberService(s.c.Log, s.c.TenantDataStore, s.c.TenantMemberDataStore)
 	versionService := service.NewVersionService()
 
 	// healthv1.RegisterHealthServer(grpcServer, healthServer)
 
-	mux := http.NewServeMux()
 	srv := connect.NewServer(loggingInterceptor, otelInterceptor)
+	apiv1connect.RegisterProjectConfigServiceHandler(srv, projectConfigService)
 	apiv1connect.RegisterProjectServiceHandler(srv, projectService)
 	apiv1connect.RegisterProjectMemberServiceHandler(srv, projectMemberService)
+	apiv1connect.RegisterTenantConfigServiceHandler(srv, tenantConfigService)
 	apiv1connect.RegisterTenantServiceHandler(srv, tenantService)
 	apiv1connect.RegisterTenantMemberServiceHandler(srv, tenantMemberService)
 	apiv1connect.RegisterVersionServiceHandler(srv, versionService)
 
 	allServiceNames := []string{
+		apiv1connect.ProjectConfigServiceName,
 		apiv1connect.ProjectServiceName,
 		apiv1connect.ProjectMemberServiceName,
+		apiv1connect.TenantConfigServiceName,
 		apiv1connect.TenantServiceName,
 		apiv1connect.TenantMemberServiceName,
 		apiv1connect.VersionServiceName,
@@ -138,6 +149,7 @@ func (s *server) Run() error {
 	grpcreflect.Register(srv, grpcreflect.WithNamer(grpcreflect.NamerFunc(func() []string {
 		return allServiceNames
 	})))
+	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv, connecthttp.WithReadMaxBytes(0))
 
 	server := http.Server{

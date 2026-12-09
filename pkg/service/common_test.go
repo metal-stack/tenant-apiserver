@@ -55,25 +55,32 @@ func startTenantApiserverWithDB(t testing.TB, log *slog.Logger, dbcloser func(),
 	require.NoError(t, err)
 
 	var (
+		pcs = postgres.New(log, db, &apiv1.ProjectConfig{})
 		ps  = postgres.New(log, db, &apiv1.Project{})
 		pms = postgres.New(log, db, &apiv1.ProjectMember{})
+		tcs = postgres.New(log, db, &apiv1.TenantConfig{})
 		ts  = postgres.New(log, db, &apiv1.Tenant{})
 		tms = postgres.New(log, db, &apiv1.TenantMember{})
 
-		projectService       = NewProjectService(log, ps, pms, ts)
+		projectConfigService = NewProjectConfigService(log, pcs, ps)
+		projectService       = NewProjectService(log, ps, pcs, pms, ts)
 		projectMemberService = NewProjectMemberService(log, ps, pms, ts)
-		tenantService        = NewTenantService(db, log, ts, tms)
+		tenantConfigService  = NewTenantConfigService(log, tcs, ts)
+		tenantService        = NewTenantService(db, log, ts, tcs, tms)
 		tenantMemberService  = NewTenantMemberService(log, ts, tms)
 		versionService       = NewVersionService()
 	)
 
-	mux := http.NewServeMux()
 	srv := connect.NewServer()
+	apiv1connect.RegisterProjectConfigServiceHandler(srv, projectConfigService)
 	apiv1connect.RegisterProjectServiceHandler(srv, projectService)
 	apiv1connect.RegisterProjectMemberServiceHandler(srv, projectMemberService)
+	apiv1connect.RegisterTenantConfigServiceHandler(srv, tenantConfigService)
 	apiv1connect.RegisterTenantServiceHandler(srv, tenantService)
 	apiv1connect.RegisterTenantMemberServiceHandler(srv, tenantMemberService)
 	apiv1connect.RegisterVersionServiceHandler(srv, versionService)
+
+	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv, connecthttp.WithReadMaxBytes(0))
 
 	server := httptest.NewUnstartedServer(mux)
